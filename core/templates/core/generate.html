@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OpenMimic — Generate an OpenAPI Operation</title>
+</head>
+<body>
+    <h1>OpenMimic</h1>
+    <p>Feed it JSON. Loot OpenAPI.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Generate</button>
+    </form>
+
+    {% if validation_errors %}
+        <h2>The generated document isn't valid OpenAPI 3.1 yet</h2>
+        <ul>
+            {% for error in validation_errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if yaml_output %}
+        <h2>Generated OpenAPI YAML</h2>
+        <pre>{{ yaml_output }}</pre>
+    {% endif %}
+</body>
+</html>
