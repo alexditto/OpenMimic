@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 OpenMimic ("Feed it JSON. Loot OpenAPI.") is the OpenAPI Example Generator: a Django app that turns example JSON requests/responses into a validated OpenAPI 3.1 YAML document, without the developer hand-writing YAML. Full product spec, phases, and MVP scope/non-goals live in `README.md` — read it before making product decisions.
 
-Currently the repo is still a freshly scaffolded Django 5.2 project (generated via `django-admin startproject`/`startapp`, not yet customized): the `OpenMimic` project and `core` app contain only Django's default boilerplate (empty `models.py`, `views.py`, `admin.py`, `tests.py`; `urls.py` only routes `/admin/`). Development has not yet reached Phase One (Generation Engine) from the README's phase plan.
+**Phase One (Generation Engine) is complete** — see `openapi_engine/` below. The Django side is still a freshly scaffolded Django 5.2 project (generated via `django-admin startproject`/`startapp`, not yet customized): the `OpenMimic` project and `core` app contain only Django's default boilerplate (empty `models.py`, `views.py`, `admin.py`, `tests.py`; `urls.py` only routes `/admin/`). Phase Two (Anonymous Generator: guided interface + views calling into the engine) has not started.
 
 ## Environment setup
 
@@ -38,6 +38,18 @@ Activate the venv first, or invoke its Python directly: `venv/bin/python manage.
 - Database: SQLite (`db.sqlite3` at repo root), configured in `OpenMimic/settings.py`.
 - No custom URL routes, models, or views exist yet beyond Django defaults — when adding a new app, remember to register it in `OpenMimic/settings.py: INSTALLED_APPS` and wire its URLs into `OpenMimic/urls.py`.
 
-### Intended separation: Django app vs. domain layer
+### `openapi_engine/` — the framework-independent domain layer
 
-Per the README's "Technical Structure" section, the OpenAPI generation logic (parsing JSON examples, inferring JSON Schema types, merging multiple examples, building OpenAPI operations/documents, validating against OpenAPI 3.1, serializing to YAML) is meant to be a **framework-independent Python package with no Django imports**, separate from the `core` Django app. Django's job is limited to auth, persistence, forms/views, and YAML preview/download — it should call into the domain layer rather than reimplementing generation logic inline in views/models. This split doesn't exist yet since generation logic hasn't been built (Phase One), but new generation code should be added as a plain Python package (not inside `core/`) so it stays framework-independent and easy to unit test in isolation, per the README's stated rationale.
+Per the README's "Technical Structure" section, all OpenAPI generation logic lives in `openapi_engine/`, a **plain Python package with no Django imports** — it must stay importable and testable without `DJANGO_SETTINGS_MODULE` ever being set. Django's job (once Phase Two starts) is limited to auth, persistence, forms/views, and YAML preview/download — views should call into this package rather than reimplementing generation logic inline. Six modules, each building on the last:
+
+- `schema_inference.py` — `infer_schema(value)`: turns one decoded JSON value into a JSON Schema dict (type detection, email/date-time format sniffing, recursion into objects/arrays).
+- `schema_merging.py` — `merge_schemas(schemas)`: reconciles schemas from multiple observations of the same value. This is where OpenAPI 3.1 nullability (`"type": ["string", "null"]`, replacing 3.0's `nullable: true`) and required-vs-optional get decided. `schema_inference` depends on this (array items are merged across all elements, not just inferred from the first).
+- `operation_building.py` — `build_parameter`, `build_request_body`, `build_response`, `build_operation`: assembles an OpenAPI Operation Object from examples. Notably, an operation has no method or path of its own — those are only assigned when it's filed into a document.
+- `document_assembly.py` — `build_document`, `add_operation`, `add_security_scheme`, `build_bearer_security_scheme`, `build_api_key_security_scheme`: wires operations and security scheme definitions into a full document. All functions here return a new document rather than mutating the input.
+- `validation.py` — `validate_document(document)`: wraps the third-party `openapi-spec-validator` package (rather than hand-rolling a validator against the multi-hundred-page spec) and returns a plain list of human-readable error strings.
+- `yaml_serialization.py` — `serialize_to_yaml(document)`: dict → YAML text via PyYAML, with settings chosen deliberately (`sort_keys=False` to preserve construction order, and PyYAML's default quoting of numeric-looking string keys like `"201"` verified to survive round-tripping rather than assumed).
+
+Tests live in `openapi_engine/tests/` and run standalone, no Django involved:
+```
+venv/bin/python -m unittest discover -s openapi_engine -p "test_*.py" -v
+```

@@ -72,6 +72,26 @@ class InferSchemaTests(unittest.TestCase):
             },
         )
 
+    def test_infers_array_items_by_merging_across_all_elements(self):
+        # Not just the first element: the second element's extra "name"
+        # key must surface too, correctly marked optional since element 1
+        # didn't have it.
+        result = infer_schema([{"id": 1}, {"id": 2, "name": "Ada"}])
+        self.assertEqual(
+            result,
+            {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer"},
+                        "name": {"type": "string"},
+                    },
+                    "required": ["id"],
+                },
+            },
+        )
+
     def test_boolean_is_not_confused_with_integer(self):
         # bool is a subclass of int in Python, so this is the classic trap:
         # a naive `isinstance(value, int)` check matches True/False too.

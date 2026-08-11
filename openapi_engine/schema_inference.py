@@ -11,6 +11,8 @@ import re
 
 from dateutil import parser as date_parser
 
+from openapi_engine.schema_merging import merge_schemas
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 # Gate dateutil's parsing behind a shape check first: dateutil.parser.parse
@@ -75,10 +77,7 @@ def _infer_object_schema(value):
 def _infer_array_schema(value):
     if not value:
         return {"type": "array", "items": {}}
-    # First pass: infer `items` from the first element only. Reconciling
-    # schemas across every element of a heterogeneous array is schema
-    # *merging*'s job, which we build next.
-    return {"type": "array", "items": infer_schema(value[0])}
+    return {"type": "array", "items": merge_schemas([infer_schema(item) for item in value])}
 
 
 if __name__ == "__main__":
