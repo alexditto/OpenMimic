@@ -14,6 +14,10 @@ db.sqlite3-journal
 staticfiles/
 media/
 
+# Node / Tailwind
+node_modules/
+core/static/core/css/tailwind.css
+
 # Environment variables
 .env
 

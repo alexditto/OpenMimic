@@ -1,0 +1,28 @@
+{
+  "name": "openapi",
+  "version": "1.0.0",
+  "description": "\"Feed it JSON. Loot OpenAPI.\"",
+  "main": "index.js",
+  "scripts": {
+    "dev" : "npm run watch:css",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:css": "tailwindcss -i ./theme/src/input.css -o ./core/static/core/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./theme/src/input.css -o ./core/static/core/css/tailwind.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexditto/OpenMimic.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/alexditto/OpenMimic/issues"
+  },
+  "homepage": "https://github.com/alexditto/OpenMimic#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "tailwindcss": "^4.3.3"
+  }
+}
